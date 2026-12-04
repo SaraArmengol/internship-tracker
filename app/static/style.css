@@ -141,3 +141,33 @@ nav a { white-space: nowrap; }
   main { padding: 1rem; }
   .columns { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* ---------- Dashboard ---------- */
+.presets { display: flex; gap: 0.4rem; align-self: center; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.2rem 0; }
+.tile { display: flex; flex-direction: column; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 8px; }
+.tile-value { font-size: 1.8rem; font-weight: 600; }
+.tile-label { color: var(--muted); font-size: 0.85rem; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.card { min-width: 0; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 8px; }
+.card.wide { grid-column: 1 / -1; }
+.card h2 { margin: 0; }
+.card > p.small { margin: 0.2rem 0 0.6rem; }
+.chart { width: 100%; min-height: 200px; }
+.chart-empty { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+details { margin-top: 0.5rem; font-size: 0.9rem; }
+summary { cursor: pointer; color: var(--accent); }
+.ranking td, .ranking th { padding: 0.4rem; }
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+}
+
+label.checkbox { flex-direction: row; align-items: center; gap: 0.4rem; }
+.note-title { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
+.rating { margin-left: auto; color: var(--muted); }
+.tiles { grid-template-columns: repeat(3, 1fr); }
+.card .plotly-graph-div { width: 100% !important; }

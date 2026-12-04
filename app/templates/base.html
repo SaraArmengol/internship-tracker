@@ -4,18 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Internship Tracker{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <header>
     <strong>Internship Tracker</strong>
     <nav>
-      <a href="{{ url_for('postings') }}" {% if request.endpoint == 'postings' %}class="active"{% endif %}>Postings</a>
-      <a href="{{ url_for('applications') }}" {% if request.endpoint in ('applications', 'application_detail') %}class="active"{% endif %}>My applications</a>
-      <a href="{{ url_for('notes') }}" {% if request.endpoint in ('notes', 'interview_notes') %}class="active"{% endif %}>Interview notes</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/postings">Postings</a>
+      <a href="/applications">My applications</a>
+      <a href="/notes">Interview notes</a>
     </nav>
   </header>
   <main>
+    <!-- Short messages like "Application added." -->
     {% for message in get_flashed_messages() %}
       <p class="flash">{{ message }}</p>
     {% endfor %}

@@ -3,38 +3,36 @@
 {% block content %}
 <h1>Internship postings</h1>
 
-<form class="filters" method="get">
+<!-- The filter form. Pressing Filter reloads the page with the choices in the address bar. -->
+<form class="filters" method="get" action="/postings">
   <label>Search
-    <input type="search" name="q" value="{{ filters.q }}" placeholder="Title or company">
+    <input type="search" name="q" value="{{ search }}" placeholder="Title or company">
   </label>
   <label>Skill
     <select name="skill">
       <option value="">Any skill</option>
       {% for s in skills %}
-        <option value="{{ s.skill_id }}" {% if filters.skill == s.skill_id|string %}selected{% endif %}>{{ s.name }}</option>
+        <option value="{{ s.skill_id }}" {% if skill_id == s.skill_id|string %}selected{% endif %}>{{ s.name }}</option>
       {% endfor %}
     </select>
   </label>
   <label>Location
     <select name="location">
       <option value="">Anywhere</option>
-      {% for loc in locations %}
-        <option {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+      {% for l in locations %}
+        <option {% if location == l.location %}selected{% endif %}>{{ l.location }}</option>
       {% endfor %}
     </select>
   </label>
-  <label>Show
-    <select name="show">
-      <option value="all" {% if filters.show == 'all' %}selected{% endif %}>All postings</option>
-      <option value="open" {% if filters.show == 'open' %}selected{% endif %}>Not applied yet</option>
-      <option value="applied" {% if filters.show == 'applied' %}selected{% endif %}>Applied</option>
-    </select>
+  <label class="checkbox">
+    <input type="checkbox" name="not_applied" value="yes" {% if not_applied %}checked{% endif %}>
+    Only ones I haven't applied to
   </label>
   <button type="submit">Filter</button>
-  <a href="{{ url_for('postings') }}">Clear</a>
+  <a href="/postings">Clear</a>
 </form>
 
-<p class="count">{{ postings|length }} posting{{ '' if postings|length == 1 else 's' }}</p>
+<p class="count">{{ postings|length }} postings</p>
 
 <table>
   <thead>
@@ -45,18 +43,23 @@
     <tr>
       <td><strong>{{ p.title }}</strong><br><span class="muted">{{ p.company }}</span></td>
       <td>{{ p.location }}</td>
-      <td>{{ '$%.2f/h'|format(p.salary_per_hour) if p.salary_per_hour is not none else '—' }}</td>
+      <td>{% if p.salary_per_hour %}${{ p.salary_per_hour }}/h{% else %}—{% endif %}</td>
       <td>
-        {% if p.deadline is none %}Rolling
-        {% else %}{{ p.deadline.strftime('%b %d') }}{% if p.deadline < today %} <span class="muted">(closed)</span>{% endif %}
+        {% if p.deadline %}
+          {{ p.deadline.strftime('%b %d') }}
+          {% if p.deadline < today %}<span class="muted">(closed)</span>{% endif %}
+        {% else %}
+          Rolling
         {% endif %}
       </td>
       <td class="muted">{{ p.skills or '' }}</td>
       <td>
         {% if p.application_id %}
-          <a class="badge {{ p.status|lower }}" href="{{ url_for('application_detail', application_id=p.application_id) }}">{{ p.status }}</a>
+          <!-- Already applied: show the status, linking to the application -->
+          <a class="badge {{ p.status|lower }}" href="/applications/{{ p.application_id }}">{{ p.status }}</a>
         {% else %}
-          <form method="post" action="{{ url_for('apply', posting_id=p.posting_id) }}">
+          <!-- Not applied yet: an Apply button -->
+          <form method="post" action="/postings/{{ p.posting_id }}/apply">
             <button type="submit">Apply</button>
           </form>
         {% endif %}

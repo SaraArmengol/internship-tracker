@@ -2,7 +2,7 @@
 {% set a = app_row %}
 {% block title %}{{ a.title }} · Internship Tracker{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('applications') }}">← My applications</a></p>
+<p><a href="/applications">← My applications</a></p>
 <h1>{{ a.title }}</h1>
 <p class="muted">{{ a.company }} · {{ a.industry }} · {{ a.location }}</p>
 
@@ -12,12 +12,13 @@
     <dl>
       <dt>Status</dt><dd><span class="badge {{ a.status|lower }}">{{ a.status }}</span></dd>
       <dt>Applied on</dt><dd>{{ a.applied_on.strftime('%b %d, %Y') }}</dd>
-      <dt>Pay</dt><dd>{{ '$%.2f/h'|format(a.salary_per_hour) if a.salary_per_hour is not none else 'Not listed' }}</dd>
-      <dt>Deadline</dt><dd>{{ a.deadline.strftime('%b %d, %Y') if a.deadline else 'Rolling' }}</dd>
-      <dt>Skills</dt><dd>{{ a.skills or '—' }}</dd>
+      <dt>Pay</dt><dd>{% if a.salary_per_hour %}${{ a.salary_per_hour }}/h{% else %}Not listed{% endif %}</dd>
+      <dt>Deadline</dt><dd>{% if a.deadline %}{{ a.deadline.strftime('%b %d, %Y') }}{% else %}Rolling{% endif %}</dd>
+      <dt>Skills</dt><dd>{% for s in skills %}{{ s.name }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
     </dl>
 
-    <form class="inline" method="post" action="{{ url_for('update_status', application_id=a.application_id) }}">
+    <!-- Change status (UPDATE in MySQL + event in MongoDB) -->
+    <form class="inline" method="post" action="/applications/{{ a.application_id }}/status">
       <label>Change status
         <select name="status">
           {% for s in statuses %}
@@ -37,8 +38,15 @@
           <tr>
             <td>{{ i.round_number }}</td>
             <td>{{ i.interview_type }}</td>
-            <td>{{ i.scheduled_on.strftime('%b %d, %Y') }}{% if i.scheduled_on >= today %} <span class="muted">(upcoming)</span>{% endif %}</td>
-            <td><a href="{{ url_for('interview_notes', interview_id=i.interview_id) }}">{{ 'View notes' if i.interview_id in noted else 'Write notes' }}</a></td>
+            <td>
+              {{ i.scheduled_on.strftime('%b %d, %Y') }}
+              {% if i.scheduled_on >= today %}<span class="muted">(upcoming)</span>{% endif %}
+            </td>
+            <td>
+              <a href="/interviews/{{ i.interview_id }}/notes">
+                {% if i.interview_id in interviews_with_notes %}View notes{% else %}Write notes{% endif %}
+              </a>
+            </td>
           </tr>
         {% endfor %}
         </tbody>
@@ -47,7 +55,8 @@
       <p class="muted">No interviews yet.</p>
     {% endif %}
 
-    <form class="inline" method="post" action="{{ url_for('add_interview', application_id=a.application_id) }}">
+    <!-- Add an interview (INSERT in MySQL + event in MongoDB) -->
+    <form class="inline" method="post" action="/applications/{{ a.application_id }}/interviews">
       <label>Next round date
         <input type="date" name="scheduled_on" required>
       </label>
@@ -59,7 +68,8 @@
       <button type="submit">Add interview</button>
     </form>
 
-    <form method="post" action="{{ url_for('delete_application', application_id=a.application_id) }}"
+    <!-- Delete (DELETE in MySQL + delete_many in MongoDB) -->
+    <form method="post" action="/applications/{{ a.application_id }}/delete"
           onsubmit="return confirm('Delete this application, its interviews and its timeline?');">
       <button type="submit" class="danger">Delete application</button>
     </form>
@@ -68,8 +78,25 @@
   <section>
     <h2>Timeline <span class="muted small">from MongoDB</span></h2>
     <ol class="timeline">
-      {% for event in timeline %}
-        <li><time>{{ event.ts.strftime('%b %d, %Y') }}</time> {{ event|event_text }}</li>
+      {% for e in timeline %}
+        <li>
+          <time>{{ e.ts.strftime('%b %d, %Y') }}</time>
+          {% if e.type == "applied" %}
+            Applied
+          {% elif e.type == "status_change" %}
+            Status changed from {{ e["from"] }} to {{ e["to"] }}
+          {% elif e.type == "interview_scheduled" %}
+            Round {{ e.round }} {{ e.interview_type|lower }} interview scheduled for {{ e.scheduled_on.strftime('%b %d') }}
+          {% elif e.type == "note_added" %}
+            Interview notes written
+          {% elif e.type == "note_updated" %}
+            Interview notes updated
+          {% elif e.type == "follow_up" %}
+            Followed up by {{ e.channel }}
+          {% else %}
+            {{ e.type }}
+          {% endif %}
+        </li>
       {% else %}
         <li class="muted">No events yet.</li>
       {% endfor %}

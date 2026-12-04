@@ -1,24 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Notes · {{ interview.company }} · Internship Tracker{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('application_detail', application_id=interview.application_id) }}">← {{ interview.title }}</a></p>
+<p><a href="/applications/{{ interview.application_id }}">← {{ interview.title }}</a></p>
 <h1>Round {{ interview.round_number }} · {{ interview.interview_type }} interview</h1>
-<p class="muted">{{ interview.company }} · {{ interview.scheduled_on.strftime('%b %d, %Y') }}
-  {% if note.written_at %} · notes last saved {{ note.written_at.strftime('%b %d, %Y') }}{% endif %}</p>
+<p class="muted">{{ interview.company }} · {{ interview.scheduled_on.strftime('%b %d, %Y') }}</p>
 
+<!-- Saving this form writes one document to the interview_notes collection in MongoDB -->
 <form class="notes-form" method="post">
   <label>How did it go?
     <select name="rating">
       <option value="">No rating</option>
-      {% for r in range(1, 6) %}
-        <option value="{{ r }}" {% if note.rating == r %}selected{% endif %}>{{ '★' * r }} ({{ r }}/5)</option>
+      {% for r in [1, 2, 3, 4, 5] %}
+        <option value="{{ r }}" {% if note.rating == r %}selected{% endif %}>{{ r }} / 5</option>
       {% endfor %}
     </select>
   </label>
-  <label>Tags <span class="small">separated by commas, e.g. sql, behavioral</span>
+  <label>Tags (separated by commas, e.g. sql, behavioral)
     <input type="text" name="tags" value="{{ (note.tags or [])|join(', ') }}">
   </label>
-  <label>Questions they asked <span class="small">one per line</span>
+  <label>Questions they asked (one per line)
     <textarea name="questions" rows="5">{{ (note.questions or [])|join('\n') }}</textarea>
   </label>
   <label>Tips for next time
@@ -27,19 +27,27 @@
   <button type="submit">Save notes</button>
 </form>
 
-{% if other_fields %}
-  <h2>Other details <span class="muted small">extra fields only this note has</span></h2>
+<!-- Fields that only some notes have. This is why notes are stored in MongoDB, not in a table. -->
+{% if note.coding_problem or note.take_home or note.salary_discussed or note.interviewers %}
+  <h2>Other details</h2>
   <dl>
-    {% for key, value in other_fields.items() %}
-      <dt>{{ key.replace('_', ' ')|capitalize }}</dt>
-      <dd>
-        {% if value is mapping %}
-          {% for k, v in value.items() %}{{ k.replace('_', ' ') }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
-        {% elif value is iterable and value is not string %}
-          {{ value|join(', ') }}
-        {% else %}{{ value }}{% endif %}
-      </dd>
-    {% endfor %}
+    {% if note.coding_problem %}
+      <dt>Coding problem</dt>
+      <dd>{{ note.coding_problem.title }} ({{ note.coding_problem.language }},
+          {% if note.coding_problem.solved %}solved{% else %}not solved{% endif %})</dd>
+    {% endif %}
+    {% if note.take_home %}
+      <dt>Take-home</dt>
+      <dd>{{ note.take_home.task }} ({{ note.take_home.hours_spent }} hours)</dd>
+    {% endif %}
+    {% if note.salary_discussed %}
+      <dt>Salary discussed</dt>
+      <dd>${{ note.salary_discussed.hourly }}/h{% if note.salary_discussed.housing_stipend %}, housing stipend{% endif %}</dd>
+    {% endif %}
+    {% if note.interviewers %}
+      <dt>Interviewers</dt>
+      <dd>{{ note.interviewers|join(', ') }}</dd>
+    {% endif %}
   </dl>
 {% endif %}
 {% endblock %}
