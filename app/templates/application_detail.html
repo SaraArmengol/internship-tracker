@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% set a = app_row %}
+{% block title %}{{ a.title }} · Internship Tracker{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('applications') }}">← My applications</a></p>
+<h1>{{ a.title }}</h1>
+<p class="muted">{{ a.company }} · {{ a.industry }} · {{ a.location }}</p>
+
+<div class="columns">
+  <section>
+    <h2>Details</h2>
+    <dl>
+      <dt>Status</dt><dd><span class="badge {{ a.status|lower }}">{{ a.status }}</span></dd>
+      <dt>Applied on</dt><dd>{{ a.applied_on.strftime('%b %d, %Y') }}</dd>
+      <dt>Pay</dt><dd>{{ '$%.2f/h'|format(a.salary_per_hour) if a.salary_per_hour is not none else 'Not listed' }}</dd>
+      <dt>Deadline</dt><dd>{{ a.deadline.strftime('%b %d, %Y') if a.deadline else 'Rolling' }}</dd>
+      <dt>Skills</dt><dd>{{ a.skills or '—' }}</dd>
+    </dl>
+
+    <form class="inline" method="post" action="{{ url_for('update_status', application_id=a.application_id) }}">
+      <label>Change status
+        <select name="status">
+          {% for s in statuses %}
+            <option {% if s == a.status %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Save</button>
+    </form>
+
+    <h2>Interviews</h2>
+    {% if interviews %}
+      <table>
+        <thead><tr><th>Round</th><th>Type</th><th>Date</th><th>Notes</th></tr></thead>
+        <tbody>
+        {% for i in interviews %}
+          <tr>
+            <td>{{ i.round_number }}</td>
+            <td>{{ i.interview_type }}</td>
+            <td>{{ i.scheduled_on.strftime('%b %d, %Y') }}{% if i.scheduled_on >= today %} <span class="muted">(upcoming)</span>{% endif %}</td>
+            <td><a href="{{ url_for('interview_notes', interview_id=i.interview_id) }}">{{ 'View notes' if i.interview_id in noted else 'Write notes' }}</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No interviews yet.</p>
+    {% endif %}
+
+    <form class="inline" method="post" action="{{ url_for('add_interview', application_id=a.application_id) }}">
+      <label>Next round date
+        <input type="date" name="scheduled_on" required>
+      </label>
+      <label>Type
+        <select name="interview_type">
+          {% for t in interview_types %}<option>{{ t }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="submit">Add interview</button>
+    </form>
+
+    <form method="post" action="{{ url_for('delete_application', application_id=a.application_id) }}"
+          onsubmit="return confirm('Delete this application, its interviews and its timeline?');">
+      <button type="submit" class="danger">Delete application</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Timeline <span class="muted small">from MongoDB</span></h2>
+    <ol class="timeline">
+      {% for event in timeline %}
+        <li><time>{{ event.ts.strftime('%b %d, %Y') }}</time> {{ event|event_text }}</li>
+      {% else %}
+        <li class="muted">No events yet.</li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+{% endblock %}

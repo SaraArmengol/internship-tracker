@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Notes · {{ interview.company }} · Internship Tracker{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('application_detail', application_id=interview.application_id) }}">← {{ interview.title }}</a></p>
+<h1>Round {{ interview.round_number }} · {{ interview.interview_type }} interview</h1>
+<p class="muted">{{ interview.company }} · {{ interview.scheduled_on.strftime('%b %d, %Y') }}
+  {% if note.written_at %} · notes last saved {{ note.written_at.strftime('%b %d, %Y') }}{% endif %}</p>
+
+<form class="notes-form" method="post">
+  <label>How did it go?
+    <select name="rating">
+      <option value="">No rating</option>
+      {% for r in range(1, 6) %}
+        <option value="{{ r }}" {% if note.rating == r %}selected{% endif %}>{{ '★' * r }} ({{ r }}/5)</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Tags <span class="small">separated by commas, e.g. sql, behavioral</span>
+    <input type="text" name="tags" value="{{ (note.tags or [])|join(', ') }}">
+  </label>
+  <label>Questions they asked <span class="small">one per line</span>
+    <textarea name="questions" rows="5">{{ (note.questions or [])|join('\n') }}</textarea>
+  </label>
+  <label>Tips for next time
+    <textarea name="tips" rows="3">{{ note.tips or '' }}</textarea>
+  </label>
+  <button type="submit">Save notes</button>
+</form>
+
+{% if other_fields %}
+  <h2>Other details <span class="muted small">extra fields only this note has</span></h2>
+  <dl>
+    {% for key, value in other_fields.items() %}
+      <dt>{{ key.replace('_', ' ')|capitalize }}</dt>
+      <dd>
+        {% if value is mapping %}
+          {% for k, v in value.items() %}{{ k.replace('_', ' ') }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
+        {% elif value is iterable and value is not string %}
+          {{ value|join(', ') }}
+        {% else %}{{ value }}{% endif %}
+      </dd>
+    {% endfor %}
+  </dl>
+{% endif %}
+{% endblock %}

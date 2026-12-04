@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Postings · Internship Tracker{% endblock %}
+{% block content %}
+<h1>Internship postings</h1>
+
+<form class="filters" method="get">
+  <label>Search
+    <input type="search" name="q" value="{{ filters.q }}" placeholder="Title or company">
+  </label>
+  <label>Skill
+    <select name="skill">
+      <option value="">Any skill</option>
+      {% for s in skills %}
+        <option value="{{ s.skill_id }}" {% if filters.skill == s.skill_id|string %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Location
+    <select name="location">
+      <option value="">Anywhere</option>
+      {% for loc in locations %}
+        <option {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Show
+    <select name="show">
+      <option value="all" {% if filters.show == 'all' %}selected{% endif %}>All postings</option>
+      <option value="open" {% if filters.show == 'open' %}selected{% endif %}>Not applied yet</option>
+      <option value="applied" {% if filters.show == 'applied' %}selected{% endif %}>Applied</option>
+    </select>
+  </label>
+  <button type="submit">Filter</button>
+  <a href="{{ url_for('postings') }}">Clear</a>
+</form>
+
+<p class="count">{{ postings|length }} posting{{ '' if postings|length == 1 else 's' }}</p>
+
+<table>
+  <thead>
+    <tr><th>Posting</th><th>Location</th><th>Pay</th><th>Deadline</th><th>Skills</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for p in postings %}
+    <tr>
+      <td><strong>{{ p.title }}</strong><br><span class="muted">{{ p.company }}</span></td>
+      <td>{{ p.location }}</td>
+      <td>{{ '$%.2f/h'|format(p.salary_per_hour) if p.salary_per_hour is not none else '—' }}</td>
+      <td>
+        {% if p.deadline is none %}Rolling
+        {% else %}{{ p.deadline.strftime('%b %d') }}{% if p.deadline < today %} <span class="muted">(closed)</span>{% endif %}
+        {% endif %}
+      </td>
+      <td class="muted">{{ p.skills or '' }}</td>
+      <td>
+        {% if p.application_id %}
+          <a class="badge {{ p.status|lower }}" href="{{ url_for('application_detail', application_id=p.application_id) }}">{{ p.status }}</a>
+        {% else %}
+          <form method="post" action="{{ url_for('apply', posting_id=p.posting_id) }}">
+            <button type="submit">Apply</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No postings match these filters.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
