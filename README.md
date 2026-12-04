@@ -92,6 +92,7 @@ To start over with the original sample data, do steps 6 and 7 again.
 | MongoDB indexes | `nosql/indexes.py` |
 | Index results (before and after) | `docs/index-results.md` |
 | Data plan | `docs/plan.md` |
+| Decision log (my design choices) | `docs/decision-log.pdf` |
 
 ## The databases
 
