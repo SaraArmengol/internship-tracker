@@ -15,3 +15,15 @@ Write the "My reasoning" parts in your own words.
 - Alternative to consider: MongoDB Atlas (cloud) instead of local MongoDB
 - My decision: TODO
 - My reasoning: TODO
+
+## 3. Users
+- AI suggestion: one student, or several students
+- My decision: one student (just me), no login
+- My reasoning: TODO
+
+## 4. Fifth SQL entity
+- Problem: with one student, a `student` table would only have one row
+- AI suggestion: replace it with `skill` and a `posting_skill` link table
+- Alternatives considered: recruiter contacts, follow-up reminders
+- My decision: `skill`
+- My reasoning: TODO
